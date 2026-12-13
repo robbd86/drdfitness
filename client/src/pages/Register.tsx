@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useLocation } from "wouter";
 import { Layout } from "@/components/Layout";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,7 +7,6 @@ import { LoadingButton } from "../components/LoadingButton";
 import { useAuth } from "@/context/AuthContext";
 
 export default function Register() {
-  const [, setLocation] = useLocation();
   const { register } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -78,7 +76,7 @@ export default function Register() {
     try {
       try {
         await register(email.trim(), password);
-        setLocation("/workouts");
+        window.location.replace("/");
       } catch (err) {
         setFormError(err instanceof Error ? err.message : "Registration failed");
       }

@@ -1,16 +1,13 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { Layout } from "@/components/Layout";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LoadingButton } from "../components/LoadingButton";
 import { PasswordInput } from "../components/PasswordInput";
 import * as authApi from "@/lib/auth";
-import { useAuth } from "@/context/AuthContext";
 
 export default function Login() {
-  const [, setLocation] = useLocation();
-  const { refresh } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,8 +52,7 @@ export default function Login() {
     setIsLoading(true);
     try {
       await authApi.login(email, password);
-      await refresh();
-      setLocation("/");
+      window.location.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
