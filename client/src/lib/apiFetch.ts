@@ -39,27 +39,6 @@ async function parseResponseBody(res: Response): Promise<unknown> {
   return text;
 }
 
-function withApiBase(input: RequestInfo | URL): RequestInfo | URL {
-  const base = (import.meta as any).env?.VITE_API_URL as string | undefined;
-  if (!base) return input;
-
-  const trimmedBase = base.replace(/\/$/, "");
-
-  if (typeof input === "string") {
-    if (input.startsWith("http://") || input.startsWith("https://")) return input;
-    if (input.startsWith("/")) return `${trimmedBase}${input}`;
-    return input;
-  }
-
-  if (input instanceof URL) {
-    // Only rewrite relative-ish URLs (no host). URL objects are typically absolute.
-    return input;
-  }
-
-  // Request objects are left untouched.
-  return input;
-}
-
 /**
  * Main fetch helper:
  * - throws ApiError on non-2xx
@@ -71,7 +50,7 @@ export async function apiFetch<T>(
   schema?: ZodType<T>
 ): Promise<T> {
   try {
-    const response = await fetch(withApiBase(input), {
+    const response = await fetch(input, {
       ...init,
       credentials: init?.credentials ?? "include",
       headers: {

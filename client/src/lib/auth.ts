@@ -20,18 +20,6 @@ type ResetPasswordResponse = {
   message: string;
 };
 
-function apiBase(): string {
-  const base = (import.meta as any).env?.VITE_API_URL as string | undefined;
-  return (base || "").replace(/\/$/, "");
-}
-
-function url(path: string): string {
-  if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  const base = apiBase();
-  if (!base) return path;
-  return path.startsWith("/") ? `${base}${path}` : `${base}/${path}`;
-}
-
 async function parseBody(res: Response): Promise<unknown> {
   const contentType = res.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
@@ -41,7 +29,7 @@ async function parseBody(res: Response): Promise<unknown> {
 }
 
 async function request<T>(path: string, init: RequestInit): Promise<T> {
-  const res = await fetch(url(path), {
+  const res = await fetch(path, {
     ...init,
     credentials: "include",
     headers: {
@@ -66,10 +54,11 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 export async function register(email: string, password: string): Promise<SafeUser> {
-  const data = await request<AuthResponse>("/api/auth/register", {
+  const data = await request<AuthResponse | {confirmation:true}>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
+  if ("confirmation" in data) throw new Error("Check your email to confirm your account, then sign in.");
   return data.user;
 }
 
@@ -86,7 +75,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function getCurrentUser(): Promise<SafeUser | null> {
-  const res = await fetch(url("/api/auth/me"), {
+  const res = await fetch("/api/auth/me", {
     signal: AbortSignal.timeout(12000),
     cache: "no-store",
     method: "GET",

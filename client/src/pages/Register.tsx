@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function Register() {
   const [, setLocation] = useLocation();
-  const { refresh } = useAuth();
+  const { register } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,68 +62,6 @@ export default function Register() {
   const currentValidation = useMemo(() => validateAll(), [email, password, confirmPassword]);
   const canSubmit = Object.values(currentValidation).every((message) => !message) && !isLoading;
 
-  const extractErrorMessage = (status: number, body: unknown): string => {
-    const statusSuffix = `(${status})`;
-
-    if (typeof body === "string" && body.trim()) {
-      return `${body} ${statusSuffix}`;
-    }
-
-    if (typeof body === "object" && body) {
-      const anyBody = body as any;
-      if (typeof anyBody.message === "string" && anyBody.message.trim()) {
-        // Surface per-field validation messages when present (Zod flatten format)
-        const fieldErrorsObj = anyBody?.errors?.fieldErrors;
-        if (fieldErrorsObj && typeof fieldErrorsObj === "object") {
-          const details: string[] = [];
-          for (const [field, messages] of Object.entries(fieldErrorsObj)) {
-            if (Array.isArray(messages) && messages.length) {
-              details.push(`${field}: ${messages.join(", ")}`);
-            }
-          }
-
-          if (details.length) {
-            return `${anyBody.message} — ${details.join(" · ")} ${statusSuffix}`;
-          }
-        }
-
-        return `${anyBody.message} ${statusSuffix}`;
-      }
-    }
-
-    return `Registration failed ${statusSuffix}`;
-  };
-
-  const registerWithFetch = async (email: string, password: string) => {
-    const base = (import.meta as any).env?.VITE_API_URL as string | undefined;
-    const trimmedBase = base ? String(base).replace(/\/$/, "") : "";
-    const endpoint = trimmedBase ? `${trimmedBase}/auth/register` : "/auth/register";
-
-    const res = await fetch(endpoint, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const contentType = res.headers.get("content-type") || "";
-    let body: unknown = undefined;
-    try {
-      body = contentType.includes("application/json") ? await res.json() : await res.text();
-    } catch {
-      body = undefined;
-    }
-
-    if (!res.ok) {
-      throw new Error(extractErrorMessage(res.status, body));
-    }
-
-    return body;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -139,8 +77,7 @@ export default function Register() {
     setIsLoading(true);
     try {
       try {
-        await registerWithFetch(email, password);
-        await refresh();
+        await register(email.trim(), password);
         setLocation("/workouts");
       } catch (err) {
         setFormError(err instanceof Error ? err.message : "Registration failed");

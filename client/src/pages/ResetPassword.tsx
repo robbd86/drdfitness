@@ -13,7 +13,7 @@ export default function ResetPassword() {
   const token = useMemo(() => {
     // In wouter, `useLocation()` is pathname-only; useSearch() contains the query string.
     const params = new URLSearchParams(search);
-    return params.get("token") || "";
+    return new URLSearchParams(window.location.hash.slice(1)).get("access_token") || params.get("token") || "";
   }, [search]);
 
   const [password, setPassword] = useState("");

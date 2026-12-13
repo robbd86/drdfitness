@@ -1,5 +1,5 @@
 // Cache version - increment on each deploy to force update
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = `drd-fitness-${CACHE_VERSION}`;
 
 // Precache essential assets for offline support
@@ -51,9 +51,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // API requests: network-first, cache fallback for offline
+  // Authenticated responses must never enter the shared offline cache.
   if (url.pathname.startsWith('/api/')) {
-    event.respondWith(networkFirstWithFallback(request));
     return;
   }
 

@@ -1,3 +1,4 @@
+import { queryClient } from "@/lib/queryClient";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import * as authApi from "@/lib/auth";
 
@@ -87,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(true);
         try {
           await authApi.logout();
+          queryClient.clear();
           setUser(null);
         } finally {
           setLoading(false);
