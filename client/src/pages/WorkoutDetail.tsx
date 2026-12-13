@@ -115,7 +115,8 @@ export default function WorkoutDetail() {
       setOrderedDays([...workout.days].sort((a, b) => (a.order || 0) - (b.order || 0)));
       if (workout.days.length > 0 && !activeTab) {
         const sortedDays = [...workout.days].sort((a, b) => (a.order || 0) - (b.order || 0));
-        setActiveTab(sortedDays[0].id.toString());
+        const requested = new URLSearchParams(window.location.search).get("day");
+        setActiveTab(sortedDays.find(day => String(day.id) === requested)?.id.toString() ?? String(sortedDays[0].id));
       }
     }
   }, [workout]);

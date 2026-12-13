@@ -1,10 +1,11 @@
-import { useWorkouts, useDeleteWorkout, useTodaySchedule, useWorkoutSessions } from "@/hooks/use-workouts";
+import { TrainingOverview } from "@/components/TrainingOverview";
+import { useWorkouts, useDeleteWorkout } from "@/hooks/use-workouts";
 import { CreateWorkoutDialog } from "@/components/CreateWorkoutDialog";
 import { DataManagement } from "@/components/DataManagement";
 import { Layout } from "@/components/Layout";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Trash2, ChevronRight, Calendar, Dumbbell, Zap, ArrowRight, CheckCircle2, TrendingUp, Target, Clock } from "lucide-react";
+import { Trash2, ChevronRight, Calendar, Dumbbell } from "lucide-react";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -13,9 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
 export default function Home() {
-  const { data: workouts, isLoading } = useWorkouts();
-  const { data: todaySchedule } = useTodaySchedule();
-  const { data: sessions } = useWorkoutSessions();
+  const { data: workouts, isLoading, isError, refetch } = useWorkouts();
   const deleteWorkout = useDeleteWorkout();
   const { toast } = useToast();
 
@@ -37,131 +36,21 @@ export default function Home() {
     });
   };
 
-  // Calculate progress stats
-  const totalSessions = sessions?.length || 0;
-  const lastWorkoutDate = sessions?.[0]?.completedAt 
-    ? new Date(sessions[0].completedAt) 
-    : null;
-
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-4xl md:text-5xl font-display font-bold bg-gradient-to-r from-orange-500 via-orange-400 to-orange-600 bg-clip-text text-transparent">
-              Your Workouts
-            </h1>
-            <p className="text-muted-foreground mt-2 text-lg">
-              Manage your training splits and track progress.
-            </p>
+      <div className="max-w-4xl mx-auto space-y-5">
+        <header>
+          <p className="text-xs font-semibold uppercase tracking-[.18em] text-orange-400">{format(new Date(), "EEEE, d MMMM")}</p>
+          <h1 className="text-4xl font-display font-bold tracking-tight mt-1">Training overview</h1>
+        </header>
+        {isError && <Button onClick={() => refetch()}>Retry loading plans</Button>}
+        {workouts && workouts.length > 0 && <>
+          <TrainingOverview plans={workouts} />
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <h2 className="text-xl font-display font-bold">My plans</h2>
+            <CreateWorkoutDialog />
           </div>
-          <CreateWorkoutDialog />
-        </div>
-
-        {/* Progress Summary Card */}
-        {!isLoading && totalSessions > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Card className="p-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-orange-500/20">
-              <div className="flex items-center gap-2 mb-4">
-                <TrendingUp className="w-5 h-5 text-orange-500" />
-                <h3 className="text-lg font-bold">Your Progress</h3>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
-                    <Target className="w-5 h-5 text-orange-500" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{totalSessions}</p>
-                    <p className="text-xs text-muted-foreground">Workouts Completed</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
-                    <Dumbbell className="w-5 h-5 text-orange-500" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{workouts?.length || 0}</p>
-                    <p className="text-xs text-muted-foreground">Total Workouts</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
-                    <Clock className="w-5 h-5 text-orange-500" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold">
-                      {lastWorkoutDate ? format(lastWorkoutDate, 'MMM d, yyyy') : 'No sessions'}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Last Workout</p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        )}
-
-        {/* Today's Scheduled Workout */}
-        {todaySchedule && todaySchedule.length > 0 && !todaySchedule[0].completed && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Card className="p-4 md:p-6 bg-gradient-to-r from-orange-950/50 to-amber-950/30 border-orange-500/40 hover:border-orange-500/60 transition-all">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/30">
-                  <Zap className="w-6 h-6 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <Badge variant="outline" className="mb-1 text-orange-400 border-orange-500/30 text-xs">
-                    TODAY'S WORKOUT
-                  </Badge>
-                  <p className="text-lg font-bold truncate">Scheduled training session</p>
-                </div>
-                <Link href={`/workout/${todaySchedule[0].workoutId}`}>
-                  <Button className="gradient-primary font-bold gap-2">
-                    Start <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-              </div>
-            </Card>
-          </motion.div>
-        )}
-
-        {/* Onboarding Checklist - Show only for new users */}
-        {!isLoading && workouts && workouts.length < 1 && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Card className="p-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-orange-500/20">
-              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <span className="w-8 h-8 rounded-lg bg-orange-500/20 flex items-center justify-center">
-                  🎯
-                </span>
-                Getting Started
-              </h3>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <CheckCircle2 className="w-5 h-5 text-orange-500/50" />
-                  <span>Add your first exercise</span>
-                </div>
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <CheckCircle2 className="w-5 h-5 text-orange-500/50" />
-                  <span>Log your first set</span>
-                </div>
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <CheckCircle2 className="w-5 h-5 text-orange-500/50" />
-                  <span>Track your progress</span>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        )}
-
+        </>}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[1, 2, 3].map((i) => (
@@ -169,7 +58,7 @@ export default function Home() {
             ))}
           </div>
         ) : workouts?.length === 0 ? (
-          <div className="text-center py-20 rounded-3xl border-2 border-dashed border-orange-500/30 bg-orange-500/5">
+          <div className="text-center py-10 rounded-3xl border-2 border-dashed border-orange-500/30 bg-orange-500/5">
             <div className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white">
               <Dumbbell className="w-8 h-8" />
             </div>
@@ -189,7 +78,7 @@ export default function Home() {
                 transition={{ delay: index * 0.1 }}
               >
                 <Link href={`/workout/${workout.id}`}>
-                  <Card className="h-full group hover:shadow-2xl hover:shadow-orange-500/20 hover:border-orange-500/60 transition-all duration-300 bg-gradient-to-br from-slate-900 to-black/80 backdrop-blur-sm cursor-pointer overflow-hidden border-slate-700 relative hover:-translate-y-1">
+                  <Card className="h-full group hover:shadow-2xl hover:shadow-orange-500/20 hover:border-orange-500/60 transition-all duration-300 bg-[#141416] backdrop-blur-sm cursor-pointer overflow-hidden border-white/10 relative hover:-translate-y-1">
                     <div className="absolute inset-0 bg-gradient-to-br from-orange-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     
                     <div className="p-6 relative z-10 flex flex-col h-full">
