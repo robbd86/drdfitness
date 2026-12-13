@@ -87,6 +87,8 @@ export async function logout(): Promise<void> {
 
 export async function getCurrentUser(): Promise<SafeUser | null> {
   const res = await fetch(url("/api/auth/me"), {
+    signal: AbortSignal.timeout(12000),
+    cache: "no-store",
     method: "GET",
     credentials: "include",
     headers: {
@@ -107,6 +109,9 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
     throw new Error(message);
   }
 
+  if (!body || typeof body !== "object" || !("user" in body)) {
+    throw new Error("Account service unavailable");
+  }
   const data = body as MeResponse;
   return data.user;
 }
