@@ -54,6 +54,7 @@ function EditableInput({ value, onSave, inputMode, className, testId }: Editable
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       className={className}
+      aria-label={`${inputMode === "decimal" ? "Weight in kilograms" : "Reps"} for set ${Number(testId.split("-").pop()) + 1}`}
       data-testid={testId}
     />
   );
@@ -115,6 +116,7 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
     updateExercise.mutate({
       id: exercise.id,
       workoutId,
+      setData: setData.map(row => ({ ...row, completed: checked })),
       completed: checked
     });
   };
@@ -330,7 +332,7 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                       </Badge>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p className="font-medium">Last session: {lastLog.sets}×{lastLog.reps} @ {lastLog.weight}kg</p>
+                      <p className="font-medium">Last session: {lastLog.sets} sets · Best {lastLog.reps} @ {lastLog.weight}kg</p>
                       <p className="text-xs text-muted-foreground">{new Date(lastLog.completedAt).toLocaleDateString()}</p>
                     </TooltipContent>
                   </Tooltip>
@@ -374,7 +376,7 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                 key={idx} 
                 className={cn(
                   "flex items-center justify-between p-2 rounded-lg transition-colors gap-2",
-                  set.completed ? "bg-orange-500/5" : "bg-secondary/20"
+                  set.completed ? "bg-orange-500/10 ring-1 ring-inset ring-orange-500/30" : "bg-secondary/20"
                 )}
               >
                 <div className="flex items-center gap-2">
@@ -382,7 +384,8 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                   <Checkbox 
                     checked={Boolean(set.completed)} 
                     onCheckedChange={() => toggleSetComplete(idx)}
-                    className="h-4 w-4"
+                    aria-label={`Complete ${exercise.name} set ${idx + 1}`}
+                    className="h-11 w-11 rounded-xl border-orange-500/40 data-[state=checked]:bg-orange-500"
                   />
                 </div>
 
@@ -392,12 +395,12 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                     onSave={(val) => handleRepsChange(idx, val)}
                     inputMode="numeric"
                     className={cn(
-                      "w-12 h-7 text-center text-sm font-bold font-mono bg-background border border-border/50 rounded",
+                      "w-14 h-11 text-center text-base font-bold font-mono bg-background border border-border/50 rounded",
                       set.completed && "line-through text-muted-foreground"
                     )}
                     testId={`input-reps-${idx}`}
                   />
-                  <span className="text-[9px] text-muted-foreground uppercase font-bold mt-0.5">Reps</span>
+                  <span className="text-[11px] text-muted-foreground uppercase font-bold mt-0.5">Reps</span>
                 </div>
 
                 <div className="flex flex-col items-center">
@@ -405,10 +408,10 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                     value={set.weight ?? exercise.weight ?? 0}
                     onSave={(val) => handleWeightChange(idx, val)}
                     inputMode="decimal"
-                    className="w-16 h-7 text-center text-sm font-bold font-mono bg-background border border-border/50 rounded"
+                    className="w-16 h-11 text-center text-base font-bold font-mono bg-background border border-border/50 rounded"
                     testId={`input-weight-${idx}`}
                   />
-                  <span className="text-[9px] text-muted-foreground uppercase font-bold mt-0.5">KG</span>
+                  <span className="text-[11px] text-muted-foreground uppercase font-bold mt-0.5">KG</span>
                 </div>
               </div>
             ))}

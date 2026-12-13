@@ -148,6 +148,7 @@ export function useCreateExercise() {
 export function useUpdateExercise() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["edit-exercise"],
     mutationFn: async ({
       id,
       workoutId,
@@ -156,8 +157,8 @@ export function useUpdateExercise() {
       const url = buildUrl(api.exercises.update.path, { id });
       return apiPatch(url, updates, api.exercises.update.responses[200]);
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({
         queryKey: [api.workouts.get.path, variables.workoutId],
       });
       queryClient.invalidateQueries({ queryKey: [api.workouts.list.path] });
@@ -233,7 +234,10 @@ export function useCompleteDay() {
     mutationFn: async ({ workoutId, dayId, startedAt }: { workoutId: number; dayId: number; startedAt?: Date }) => {
       return apiPost(`/api/workouts/${workoutId}/days/${dayId}/complete`, { startedAt: startedAt?.toISOString() });
     },
-    onSuccess: () => {
+    onSuccess: async (_, { workoutId }) => {
+      queryClient.invalidateQueries({ queryKey: [api.logs.byExercise.path] });
+      queryClient.invalidateQueries({ queryKey: [api.workouts.list.path] });
+      await queryClient.invalidateQueries({ queryKey: [api.workouts.get.path, workoutId] });
       queryClient.invalidateQueries({ queryKey: [api.logs.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.sessions.list.path] });
     },

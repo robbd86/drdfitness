@@ -203,7 +203,7 @@ function ExerciseProgressCard({ stats }: { stats: ExerciseStats }) {
                         {format(new Date(log.completedAt!), "MMM d, yyyy")}
                       </span>
                       <span className="font-mono">
-                        {log.sets}x{log.reps} @ {log.weight || 0}kg
+                        {log.sets} sets · Best {log.reps} @ {log.weight || 0}kg
                       </span>
                     </div>
                   ))}

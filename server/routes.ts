@@ -223,6 +223,7 @@ router.post(
         Number(req.params.dayId),
         startedAt
       );
+      if (!session) return res.status(400).json({ message: "Complete a set before logging." });
       res.status(200).json(session);
     } catch (err) {
       next(err);

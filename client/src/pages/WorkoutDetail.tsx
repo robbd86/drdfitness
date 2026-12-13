@@ -1,3 +1,5 @@
+import { useIsMutating } from "@tanstack/react-query";
+import { performance as liftPerformance } from "@shared/performance";
 import { useRoute } from "wouter";
 import { useWorkout, useDeleteDay, useReorderExercises, useDuplicateDay, useCompleteDay, useReorderDays } from "@/hooks/use-workouts";
 import { Layout } from "@/components/Layout";
@@ -79,6 +81,7 @@ export default function WorkoutDetail() {
   const reorderExercises = useReorderExercises();
   const reorderDays = useReorderDays();
   const completeDay = useCompleteDay();
+  const editing = useIsMutating({ mutationKey: ["edit-exercise"] }) > 0;
   const { toast } = useToast();
   
   // Track workout start time per day
@@ -268,7 +271,11 @@ export default function WorkoutDetail() {
             </div>
 
             <AnimatePresence mode="wait">
-              {orderedDays.map((day) => (
+              {orderedDays.map((day) => {
+                const results = day.exercises.map(liftPerformance);
+                const count = results.reduce((n, r) => n + (r?.sets ?? 0), 0);
+                const volume = results.reduce((n, r) => n + (r?.totalVolume ?? 0), 0);
+                return (
                 <TabsContent key={day.id} value={day.id.toString()} className="mt-0 outline-none">
                   <motion.div
                     initial={{ opacity: 0, x: 20 }}
@@ -360,18 +367,18 @@ export default function WorkoutDetail() {
                                 }
                               });
                             }}
-                            disabled={completeDay.isPending}
+                            disabled={editing || completeDay.isPending || !count}
                             data-testid="button-log-workout"
                           >
                             <CheckCircle2 className="w-4 h-4 mr-2" />
-                            {completeDay.isPending ? "Logging..." : "Log Workout"}
+                            {editing ? "Updating sets…" : completeDay.isPending ? "Logging..." : count ? `Log ${count} ${count === 1 ? "set" : "sets"} · ${volume.toLocaleString("en-GB")} kg` : "Tick a set to log"}
                           </Button>
                         </div>
                       )}
                     </div>
                   </motion.div>
                 </TabsContent>
-              ))}
+              ); })}
             </AnimatePresence>
           </Tabs>
         )}

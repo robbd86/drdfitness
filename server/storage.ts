@@ -1,3 +1,4 @@
+import { performance as liftPerformance } from "@shared/performance";
 // server/storage.ts
 import { db } from "./db";
 import {
@@ -256,6 +257,9 @@ export async function reorderDays(userId: string, workoutId: number, dayIds: num
 
 export async function logCompletedDay(userId: string, workoutId: number, dayId: number, startedAt?: Date) {
   return db.transaction(async (tx) => {
+    // Serialise two simultaneous save requests for this day.
+    await tx.select({ id: workoutDays.id }).from(workoutDays)
+      .where(and(eq(workoutDays.id, dayId), eq(workoutDays.workoutId, workoutId))).for("update");
     const workout = await tx.query.workouts.findFirst({
       where: and(eq(workouts.id, workoutId), eq(workouts.userId, userId)),
     });
@@ -273,15 +277,12 @@ export async function logCompletedDay(userId: string, workoutId: number, dayId: 
     const sessionStart = startedAt || now;
     const durationMinutes = Math.round((now.getTime() - sessionStart.getTime()) / 60000);
 
-    // Calculate total volume for the session
-    const totalSessionVolume = day.exercises.reduce((sum, e) => {
-      const sd = e.setData as SetDataEntry[] | null | undefined;
-      const exerciseVolume = sd?.reduce(
-        (s: number, set: SetDataEntry) => s + (set.reps ?? 0) * (set.weight ?? 0),
-        0
-      ) ?? 0;
-      return sum + exerciseVolume;
-    }, 0);
+    const entries = day.exercises.flatMap(e => {
+      const result = liftPerformance(e);
+      return result ? [{ exerciseId: e.id, exerciseName: e.name, ...result }] : [];
+    });
+    if (!entries.length) return null;
+    const totalSessionVolume = entries.reduce((sum, entry) => sum + entry.totalVolume, 0);
 
     // Create workout session
     const [session] = await tx.insert(workoutSessions).values({
@@ -292,37 +293,23 @@ export async function logCompletedDay(userId: string, workoutId: number, dayId: 
       startedAt: sessionStart,
       completedAt: now,
       durationMinutes,
-      totalVolume: totalSessionVolume,
-      exerciseCount: day.exercises.length,
+      totalVolume: Math.round(totalSessionVolume),
+      exerciseCount: entries.length,
     }).returning();
 
-    if (day.exercises.length) {
-      await tx.insert(workoutLogs).values(
-        day.exercises.map((e) => ({
-          workoutId,
-          workoutName: workout.name,
-          dayName: day.name,
-          exerciseId: e.id,
-          exerciseName: e.name,
-          sets: e.sets,
-          reps: e.reps,
-          weight: e.weight,
-          setData: e.setData,
-          totalVolume:
-            (e.setData as SetDataEntry[] | null | undefined)?.reduce(
-              (sum: number, s: SetDataEntry) => sum + (s.reps ?? 0) * (s.weight ?? 0),
-              0
-            ) ?? null,
-          completedAt: now,
-          sessionId: session.id,
-        }))
-      );
-    }
+    await tx.insert(workoutLogs).values(entries.map(entry => ({
+      ...entry, totalVolume: Math.round(entry.totalVolume), workoutId, workoutName: workout.name, dayName: day.name,
+      completedAt: now, sessionId: session.id,
+    })));
 
-    await tx
-      .update(exercises)
-      .set({ completed: true })
-      .where(eq(exercises.dayId, dayId));
+    // Retain the working loads for next time, clearing only the checkmarks.
+    for (const exercise of day.exercises) {
+      const rows = exercise.setData;
+      await tx.update(exercises).set({
+        completed: false,
+        setData: Array.isArray(rows) ? rows.map(row => ({ ...row, completed: false })) : rows,
+      }).where(eq(exercises.id, exercise.id));
+    }
 
     return session;
   });
