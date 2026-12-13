@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {performance as lift} from './performance.ts'
+import {performance as lift} from './lift.mjs'
 
 const name = z.string().trim().min(1).max(180)
 const text = z.string().max(5000).nullable().optional()
