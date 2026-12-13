@@ -60,7 +60,7 @@ function SortableTab({ day, activeTab, onTabChange }: SortableTabProps) {
         value={day.id.toString()}
         onClick={() => onTabChange(day.id.toString())}
         className={cn(
-          "rounded-xl px-4 py-2 text-sm font-bold uppercase tracking-wider transition-all shadow-sm",
+          "rounded-lg px-3 h-10 text-sm font-bold data-[state=active]:bg-orange-500 data-[state=active]:text-black",
           isActive && "bg-orange-500 text-white",
           isDone && "border-b-2 border-green-500"
         )}
@@ -113,7 +113,7 @@ export default function WorkoutDetail() {
       });
       setOrderedExercises(newOrdered);
       setOrderedDays([...workout.days].sort((a, b) => (a.order || 0) - (b.order || 0)));
-      if (workout.days.length > 0 && !activeTab) {
+      if (workout.days.length > 0 && !workout.days.some(d=> String(d.id) === activeTab)) {
         const sortedDays = [...workout.days].sort((a, b) => (a.order || 0) - (b.order || 0));
         const requested = new URLSearchParams(window.location.search).get("day");
         setActiveTab(sortedDays.find(day => String(day.id) === requested)?.id.toString() ?? String(sortedDays[0].id));
@@ -125,6 +125,11 @@ export default function WorkoutDetail() {
   useEffect(() => {
     if (activeTab) {
       handleStartWorkout(parseInt(activeTab));
+      const tab = document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (tab?.parentElement?.parentElement) {
+        const strip = tab.parentElement.parentElement;
+        strip.scrollLeft += tab.getBoundingClientRect().left - strip.getBoundingClientRect().left - 26;
+      }
     }
   }, [activeTab]);
 
@@ -217,18 +222,18 @@ export default function WorkoutDetail() {
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto pb-20 px-4">
-        <div className="mb-8">
-          <Link href="/" className="inline-flex items-center text-sm font-bold text-orange-500 hover:opacity-80 mb-4 transition-all">
+      <div className="max-w-4xl mx-auto pb-10">
+        <div className="mb-3">
+          <Link href="/" className="inline-flex items-center text-sm font-bold text-orange-500 hover:opacity-80 mb-1 transition-all">
             <ChevronLeft className="w-4 h-4 mr-1" />
             WORKOUTS
           </Link>
           <div className="flex flex-col gap-2">
-            <h1 className="text-4xl md:text-5xl font-black text-foreground tracking-tighter uppercase italic">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight break-words">
               {workout.name}
             </h1>
             {workout.description && (
-              <p className="text-base text-muted-foreground max-w-2xl font-medium border-l-4 border-orange-500/20 pl-4 py-1">
+              <p className="text-sm text-zinc-400 break-words">
                 {workout.description}
               </p>
             )}
@@ -236,14 +241,14 @@ export default function WorkoutDetail() {
         </div>
 
         {workout.days.length === 0 ? (
-          <div className="text-center py-20 bg-card/20 rounded-3xl border-2 border-dashed border-border/40">
+          <div className="text-center py-6 bg-card/20 rounded-3xl border-2 border-dashed border-border/40">
             <CalendarDays className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
             <h3 className="text-xl font-bold mb-2">No workout days yet</h3>
             <p className="text-muted-foreground mb-6">Start by adding your first training day.</p>
             <AddDayDialog workoutId={workout.id} />
           </div>
         ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-2">
             <div className="relative group">
               <DndContext 
                 sensors={sensors} 
@@ -254,7 +259,7 @@ export default function WorkoutDetail() {
                   items={orderedDays.map(d => d.id)} 
                   strategy={horizontalListSortingStrategy}
                 >
-                  <TabsList className="h-auto p-1 bg-secondary/30 backdrop-blur-md rounded-2xl flex-wrap justify-start gap-1">
+                  <TabsList className="flex w-full overflow-x-auto h-auto p-1 bg-[#191a1e] rounded-xl flex-nowrap justify-start gap-1 [&>*]:shrink-0">
                     {orderedDays.map((day) => (
                       <SortableTab 
                         key={day.id} 
@@ -284,7 +289,7 @@ export default function WorkoutDetail() {
                     exit={{ opacity: 0, x: -20 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <div className="flex flex-col gap-3 mb-4 px-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <Badge variant="outline" className="text-xs font-black uppercase tracking-widest border-orange-500/20 text-orange-500 px-3">
                           {day.exercises.length} EXERCISES
@@ -294,7 +299,7 @@ export default function WorkoutDetail() {
                             variant="ghost" 
                             size="sm" 
                             className="font-bold text-xs uppercase tracking-tighter h-8"
-                            onClick={() => handleDuplicateDay(day.id)}
+                            aria-label="Duplicate day" onClick={() => handleDuplicateDay(day.id)}
                           >
                             <Copy className="w-3 h-3 mr-2" />
                             <span className="hidden sm:inline">Duplicate</span>
@@ -303,7 +308,7 @@ export default function WorkoutDetail() {
                             variant="ghost" 
                             size="sm" 
                             className="font-bold text-xs uppercase tracking-tighter text-destructive h-8"
-                            onClick={() => handleDeleteDay(day.id)}
+                            aria-label="Delete day" onClick={() => handleDeleteDay(day.id)}
                           >
                             <Trash2 className="w-3 h-3 mr-2" />
                             <span className="hidden sm:inline">Delete</span>
@@ -315,7 +320,7 @@ export default function WorkoutDetail() {
 
                     <div className="space-y-4">
                       {day.exercises.length === 0 ? (
-                        <div className="text-center py-12 bg-secondary/5 rounded-3xl border-2 border-dashed border-border/20">
+                        <div className="text-center py-5 bg-secondary/5 rounded-3xl border-2 border-dashed border-border/20">
                           <p className="text-muted-foreground font-medium mb-4">Empty training day</p>
                           <AddExerciseDialog dayId={day.id} workoutId={workout.id} />
                         </div>
@@ -330,10 +335,10 @@ export default function WorkoutDetail() {
                             strategy={verticalListSortingStrategy}
                           >
                             <div className="space-y-4">
-                              {(orderedExercises[day.id] || day.exercises).map((exercise) => (
+                              {(orderedExercises[day.id] || day.exercises).map((exercise, index) => (
                                 <ExerciseItem 
                                   key={exercise.id} 
-                                  exercise={exercise} 
+                                  exercise={exercise} initiallyOpen={index === 0} 
                                   workoutId={workout.id} 
                                 />
                               ))}

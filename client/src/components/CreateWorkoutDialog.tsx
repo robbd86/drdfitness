@@ -1,3 +1,4 @@
+import { useLocation } from "wouter";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 export function CreateWorkoutDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const createWorkout = useCreateWorkout();
 
   const form = useForm<InsertWorkout>({
@@ -41,10 +43,10 @@ export function CreateWorkoutDialog() {
 
   const onSubmit = (data: InsertWorkout) => {
     createWorkout.mutate(data, {
-      onSuccess: () => {
+      onSuccess: (workout) => {
         setOpen(false);
         form.reset();
-        toast({ title: "Success", description: "Workout created successfully" });
+        navigate("/workout/" + workout.id);
       },
       onError: () => {
         toast({ title: "Error", description: "Failed to create workout", variant: "destructive" });
@@ -59,10 +61,10 @@ export function CreateWorkoutDialog() {
       <DialogTrigger asChild>
         <Button
           size="lg"
-          className="rounded-full shadow-lg shadow-orange-500/30 hover:shadow-xl hover:shadow-orange-500/40 transition-all font-semibold bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-500 hover:to-orange-500 border-0"
+          className="h-11 px-3 rounded-xl bg-[#ff7938] text-black hover:bg-orange-400 font-semibold"
         >
-          <Plus className="mr-2 h-5 w-5" />
-          New Workout
+          <Plus className="h-4 w-4" />
+          New workout
         </Button>
       </DialogTrigger>
       <DialogContent className="w-[95vw] max-w-md mx-auto">

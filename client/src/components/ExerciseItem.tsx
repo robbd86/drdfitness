@@ -61,6 +61,7 @@ function EditableInput({ value, onSave, inputMode, className, testId }: Editable
 }
 
 interface ExerciseItemProps {
+  initiallyOpen?: boolean;
   exercise: Exercise;
   workoutId: number;
 }
@@ -71,11 +72,11 @@ type SetDataEntry = {
   completed?: boolean;
 };
 
-export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
+export function ExerciseItem({ exercise, workoutId, initiallyOpen }: ExerciseItemProps) {
   const updateExercise = useUpdateExercise();
   const deleteExercise = useDeleteExercise();
   const { toast } = useToast();
-  const [showSets, setShowSets] = useState(false);
+  const [showSets, setShowSets] = useState(Boolean(initiallyOpen));
   
   // Fetch previous performance
   const { data: previousLogs } = useExerciseLogs(exercise.name);
@@ -235,7 +236,7 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
 
   if (!setData || setData.length === 0) {
     return (
-      <Card className="p-4 border-border/40 bg-card/30 backdrop-blur-sm">
+      <Card className="p-4 border-white/10 bg-[#17181c] rounded-2xl">
         <div className="flex items-center gap-3">
           <Skeleton className="h-5 w-5 rounded-md" />
           <div className="flex-1 space-y-2">
@@ -252,13 +253,13 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
       ref={setNodeRef} 
       style={style}
       className={cn(
-        "group relative border-border/40 bg-card/30 backdrop-blur-sm transition-all duration-300",
+        "group relative border-white/10 bg-[#17181c] rounded-2xl transition-all duration-300",
         exercise.completed && "opacity-60 bg-secondary/10",
         isDragging && "shadow-xl ring-2 ring-orange-500 border-orange-500/50"
       )}
     >
       <div className="p-3 md:p-4">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-1.5">
           <div {...attributes} {...listeners} className="mt-1 cursor-grab active:cursor-grabbing text-muted-foreground/30 hover:text-orange-500 transition-colors">
             <GripVertical className="h-5 w-5" />
           </div>
@@ -270,9 +271,9 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
           />
           
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
               <h4 className={cn(
-                "font-bold text-base md:text-lg tracking-tight truncate",
+                "font-bold text-base md:text-lg tracking-tight break-words min-w-0",
                 exercise.completed && "line-through text-muted-foreground"
               )}>
                 {exercise.name}
@@ -281,18 +282,18 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-orange-500"
+                  aria-expanded={showSets} className="h-10 w-auto gap-1 text-orange-400 px-1"
                   onClick={() => setShowSets(!showSets)}
                   data-testid={`button-expand-sets-${exercise.id}`}
                 >
-                  <Settings2 className={cn("h-4 w-4 transition-transform", showSets && "rotate-90")} />
+                  {showSets ? "Hide sets" : "Log sets"}<Settings2 className={cn("h-4 w-4 transition-transform", showSets && "rotate-90")} />
                 </Button>
                 <EditExerciseDialog exercise={exercise} workoutId={workoutId} />
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                  onClick={() => deleteExercise.mutate({ id: exercise.id, workoutId })}
+                  aria-label="Delete exercise" onClick={() => window.confirm("Delete this exercise?") && deleteExercise.mutate({ id: exercise.id, workoutId })}
                   data-testid={`button-delete-exercise-${exercise.id}`}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -307,8 +308,8 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
               <Badge variant="outline" className="font-mono px-2 py-0 h-6 text-xs border-orange-500/20 text-orange-500">
                 {exercise.reps} Reps
               </Badge>
-              {exercise.weight && (
-                <Badge variant="default" className="bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 border-none px-2 py-0 h-6 text-xs font-bold">
+              {Boolean(exercise.weight) && (
+                <Badge variant="outline" className="bg-orange-500/10 text-orange-300 hover:bg-orange-500/20 border-none px-2 py-0 h-6 text-xs font-bold">
                   {exercise.weight} KG
                 </Badge>
               )}
@@ -343,34 +344,7 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
         </div>
 
         {showSets && (
-          <div className="mt-4 space-y-2 border-t border-border/20 pt-4 animate-in fade-in slide-in-from-top-2 duration-300">
-            {(() => {
-              const suggestions = getProgressionSuggestions();
-              if (!suggestions.length) return null;
-              return (
-                <div className="p-2 rounded-lg bg-orange-500/5 border border-orange-500/20">
-                  <div className="text-xs text-muted-foreground mb-2">
-                    Progressive overload suggestion (based on last session)
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
-                    {suggestions.map((s) => (
-                      <Button
-                        key={s.label}
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="justify-start"
-                        onClick={() => applyProgression(s.target)}
-                        data-testid={`button-apply-progression-${exercise.id}-${s.target.weight}-${s.target.reps}`}
-                      >
-                        {s.label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
-
+          <div className="mt-2 space-y-2 border-t border-border/20 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
             {setData.map((set, idx) => (
               <div 
                 key={idx} 
@@ -415,6 +389,33 @@ export function ExerciseItem({ exercise, workoutId }: ExerciseItemProps) {
                 </div>
               </div>
             ))}
+
+            {(() => {
+              const suggestions = getProgressionSuggestions();
+              if (!suggestions.length) return null;
+              return (
+                <div className="p-2 rounded-lg bg-orange-500/5 border border-orange-500/20">
+                  <div className="text-xs text-muted-foreground mb-2">
+                    Progressive overload suggestion (based on last session)
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {suggestions.map((s) => (
+                      <Button
+                        key={s.label}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="justify-start"
+                        onClick={() => applyProgression(s.target)}
+                        data-testid={`button-apply-progression-${exercise.id}-${s.target.weight}-${s.target.reps}`}
+                      >
+                        {s.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-2 gap-2 mt-2">
               <Button

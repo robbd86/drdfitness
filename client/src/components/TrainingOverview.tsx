@@ -1,3 +1,4 @@
+import { Plates } from "./Plates";
 import { useState } from "react";
 import { format, isSameDay, subDays } from "date-fns";
 import { ArrowUpRight, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -6,7 +7,7 @@ import { useWorkout, useTodaySchedule, useWorkoutSessions } from "@/hooks/use-wo
 
 const number = new Intl.NumberFormat("en-GB");
 
-export function TrainingOverview({ plans }: { plans: { id: number; name: string }[] }) {
+export function TrainingOverview({ plans, children }: { children: React.ReactNode; plans: { id: number; name: string }[] }) {
   const history = useWorkoutSessions();
   const schedule = useTodaySchedule();
   const [offset, setOffset] = useState(0);
@@ -39,23 +40,22 @@ export function TrainingOverview({ plans }: { plans: { id: number; name: string 
     setOffset(offset + delta);
   }
 
-  return <div className="grid gap-4 md:grid-cols-2">
-    {plan && <section className="relative isolate overflow-hidden rounded-3xl border border-orange-400/20 bg-[#1c1512] p-5 flex flex-col justify-between gap-6">
-      <svg aria-hidden="true" className="absolute inset-0 w-full h-full -z-10" viewBox="0 0 360 250" preserveAspectRatio="xMaxYMid slice">
-        <defs><linearGradient id="heat"><stop stopColor="#271912"/><stop offset="1" stopColor="#a13e0b"/></linearGradient></defs>
-        {Array.from({length:22}, (_, i) => <path key={i} d={`M ${55+i*9} 280 Q ${215+i*7} 160 ${235+i*9} -30`} stroke="url(#heat)" strokeWidth="4" fill="none"/>)}
-      </svg>
-      <div>
-        <p className="text-orange-300 uppercase tracking-[.18em] text-xs font-semibold">{upcoming ? "Scheduled today" : "Training plan"}</p>
-        <h2 className="mt-3 font-display text-3xl font-bold break-words">{day?.name ?? plan.name}</h2>
-        {day && <p className="text-sm mt-1 text-orange-50/80 break-words">{plan.name} · {day.exercises.length} exercises</p>}
-        {!upcoming && day && <p className="text-xs mt-3 text-orange-100/80">{lastIndex < 0 ? "First day in your plan" : "Next in plan order"}</p>}
+  return <div className="grid gap-5 md:grid-cols-2 md:items-start">
+    <div className="min-w-0 space-y-4">
+    {plan && <section className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#191a1e] p-4">
+      <Plates/>
+      <div className="relative w-[72%]">
+        <p className="text-orange-300 uppercase tracking-[.18em] text-xs font-semibold">{upcoming ? "Scheduled today" : lastIndex < 0 ? "Training plan" : "Next in plan"}</p>
+        <h2 className="mt-1 leading-tight font-display text-3xl font-bold break-words">{day?.name ?? plan.name}</h2>
+        {day && <p className="text-sm mt-0.5 text-orange-50/80 break-words">{plan.name} · {day.exercises.length} exercises</p>}
       </div>
-      <Link href={`/workout/${id}${day ? "?day="+day.id : ""}`} className="flex items-center justify-between bg-orange-500 text-black font-semibold rounded-xl px-4 h-12 hover:bg-orange-400">
+      <Link href={`/workout/${id}${day ? "?day="+day.id : ""}`} className="relative mt-4 gap-4 w-fit flex items-center justify-between bg-[#ff7938] text-black font-semibold rounded-xl px-4 h-12 hover:bg-orange-400">
         Open workout <ArrowRight size={20}/>
       </Link>
     </section>}
-    <section className="rounded-3xl border border-white/10 bg-[#141416] p-5">
+    {children}
+    </div>
+    <section className="rounded-2xl border border-white/10 bg-[#17181c] px-4 py-3">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Training volume</h2>
         <Link href="/progress" className="text-sm text-orange-400 flex items-center gap-1 py-2">Progress <ArrowUpRight size={16}/></Link>

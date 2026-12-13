@@ -104,7 +104,7 @@ export function InstallPrompt() {
   if (showIOSInstructions) {
     return (
       <div 
-        className="fixed bottom-20 left-4 right-4 z-40 sm:left-auto sm:right-4 sm:max-w-sm"
+        className="mx-auto max-w-sm px-4 pb-6"
         data-testid="install-prompt-ios"
       >
         <div className="bg-card border border-border rounded-lg p-4 shadow-lg">
@@ -154,7 +154,7 @@ export function InstallPrompt() {
   // Android/Chrome install prompt
   return (
     <div 
-      className="fixed bottom-20 left-4 right-4 z-40 sm:left-auto sm:right-4 sm:max-w-sm"
+      className="mx-auto max-w-sm px-4 pb-6"
       data-testid="install-prompt"
     >
       <div className="bg-card border border-border rounded-lg p-4 shadow-lg flex items-center gap-3">

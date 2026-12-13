@@ -35,11 +35,11 @@ const DialogContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] sm:pt-0 px-3">
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "relative w-full max-w-lg gap-4 border border-orange-500/30 bg-gradient-to-b from-slate-900 to-black p-4 sm:p-6 shadow-2xl shadow-orange-500/20 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-lg max-h-[90vh] overflow-y-auto",
+          "relative w-full max-w-lg gap-4 border border-white/10 bg-[#191a1e] p-4 sm:p-6 shadow-2xl shadow-black/40 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]  rounded-2xl max-h-[90dvh] overflow-y-auto",
           className
         )}
         {...props}

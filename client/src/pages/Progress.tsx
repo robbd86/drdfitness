@@ -257,9 +257,9 @@ export default function Progress() {
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-4xl mx-auto space-y-4">
         <div>
-          <h1 className="text-4xl md:text-5xl font-display font-bold bg-gradient-to-r from-orange-500 via-orange-400 to-orange-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold tracking-tight">
             Progress Tracker
           </h1>
           <p className="text-muted-foreground mt-2 text-lg">
@@ -274,7 +274,7 @@ export default function Progress() {
             ))}
           </div>
         ) : sortedStats.length === 0 ? (
-          <div className="text-center py-20 rounded-3xl border-2 border-dashed border-orange-500/30 bg-orange-500/5">
+          <div className="text-center py-6 rounded-3xl border-2 border-dashed border-orange-500/30 bg-orange-500/5">
             <div className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white">
               <TrendingUp className="w-8 h-8" />
             </div>
