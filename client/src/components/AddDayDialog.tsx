@@ -1,118 +1,91 @@
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useCreateDay, useWorkout } from "@/hooks/use-workouts";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Plus } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useCreateDay } from "@/hooks/use-workouts";
 
-interface AddDayDialogProps {
+interface Props {
   workoutId: number;
+  order: number;
+  onCreated: (id: number) => void;
 }
 
-const formSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  order: z.number(),
-});
-
-type FormValues = z.infer<typeof formSchema>;
-
-export function AddDayDialog({ workoutId }: AddDayDialogProps) {
+export function AddDayForm({ workoutId, order, onCreated }: Props) {
   const [open, setOpen] = useState(false);
-  const { toast } = useToast();
-  const createDay = useCreateDay();
-  const { data: workout } = useWorkout(workoutId);
+  const [name, setName] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const create = useCreateDay();
+  const editing = open || order === 0;
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      order: 0,
-    },
-  });
-
-  const onSubmit = (data: FormValues) => {
-    const order = workout?.days?.length ?? 0;
-    createDay.mutate(
-      { ...data, workoutId, order },
-      {
-        onSuccess: () => {
-          setOpen(false);
-          form.reset();
-          toast({ title: "Success", description: "Day added successfully" });
-        },
-        onError: () => {
-          toast({ title: "Error", description: "Failed to add day", variant: "destructive" });
-        },
+  // Some Android browsers pan the visual viewport without resizing the page.
+  useLayoutEffect(() => {
+    if (!editing) return;
+    const viewport = window.visualViewport;
+    const reveal = () => {
+      if (document.activeElement !== input.current || !form.current) return;
+      const top = form.current.getBoundingClientRect().top - (viewport?.offsetTop ?? 0);
+      if (top < 0 || top + 110 > (viewport?.height ?? innerHeight)) {
+        window.scrollBy({ top: top - 8, behavior: "instant" });
       }
-    );
-  };
-  const handleFormSubmit = form.handleSubmit(onSubmit);
+    };
+    viewport?.addEventListener("resize", reveal);
+    reveal();
+    return () => viewport?.removeEventListener("resize", reveal);
+  }, [editing]);
+
+  function cancel() {
+    if (create.isPending) return;
+    create.reset();
+    setName("");
+    setOpen(false);
+    input.current?.blur();
+  }
+
+  if (!editing) return (
+    <button type="button" onClick={() => setOpen(true)}
+      className="inline-flex items-center gap-1 min-h-11 px-2 text-sm font-semibold text-orange-400">
+      <Plus size={17} /> Add day
+    </button>
+  );
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-dashed border-orange-500/30 hover:border-orange-500/50 hover:bg-orange-500/5 text-orange-500"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Add Day
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="w-[95vw] max-w-md mx-auto">
-        <DialogHeader>
-          <DialogTitle>Add Training Day</DialogTitle>
-          <DialogDescription>Create a new training day for this workout.</DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={handleFormSubmit} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Day Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Push Day, Leg Day" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={createDay.isPending}
-              >
-                {createDay.isPending ? "Adding..." : "Add Day"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <form ref={form} autoComplete="off" className="w-full rounded-2xl border border-white/10 bg-[#18191d] px-3 pb-3 mb-2"
+      onKeyDown={event => { if (event.key === "Escape") cancel(); }}
+      onSubmit={event => {
+        event.preventDefault();
+        if (!name.trim() || create.isPending) return;
+        create.mutate({ workoutId, name: name.trim(), order }, {
+          onSuccess(day) {
+            input.current?.blur();
+            setOpen(false);
+            setName("");
+            onCreated(day.id);
+          }
+        });
+      }}>
+      <div className="flex h-11 items-center justify-between">
+        <label htmlFor="training-day" className="font-semibold text-sm">
+          {order ? "New training day" : "Add your first training day"}
+        </label>
+        {order > 0 && <button type="button" disabled={create.isPending} aria-label="Cancel adding day"
+          onClick={cancel} className="grid place-items-center h-11 w-11 -mr-2 text-zinc-400"><X size={18}/></button>}
+      </div>
+      <div className="flex items-center gap-2">
+        <input ref={input} id="training-day" type="text" autoComplete="off" enterKeyHint="done"
+          autoFocus={open} placeholder="Day name" maxLength={180} value={name}
+          readOnly={create.isPending} onChange={event => setName(event.target.value)}
+          className="min-w-0 flex-1 h-12 rounded-xl bg-[#0b0c0e] border border-white/15 px-3 text-base outline-none focus:border-orange-400"/>
+        <button type="submit" disabled={!name.trim() || create.isPending}
+          className="h-12 px-4 rounded-xl bg-[#ff7938] text-black font-bold disabled:opacity-50">
+          {create.isPending ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {create.isError && <p role="alert" className="mt-2 text-sm text-orange-300">Couldn’t save this day. Try again.</p>}
+      <div className="flex flex-wrap gap-x-1 mt-1 -mb-2">
+        {["Push","Pull","Legs","Upper","Lower"].map(label =>
+          <button key={label} type="button" disabled={create.isPending} aria-pressed={name === label}
+            className="min-h-11 text-xs font-medium px-2 text-zinc-300 aria-pressed:text-orange-400"
+            onClick={() => setName(label)}>{label}</button>)}
+      </div>
+    </form>
   );
 }

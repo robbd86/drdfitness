@@ -3,13 +3,13 @@ import { performance as liftPerformance } from "@shared/performance";
 import { useRoute } from "wouter";
 import { useWorkout, useDeleteDay, useReorderExercises, useDuplicateDay, useCompleteDay, useReorderDays } from "@/hooks/use-workouts";
 import { Layout } from "@/components/Layout";
-import { AddDayDialog } from "@/components/AddDayDialog";
+import { AddDayForm } from "@/components/AddDayDialog";
 import { AddExerciseDialog } from "@/components/AddExerciseDialog";
 import { ExerciseItem } from "@/components/ExerciseItem";
 import { RestTimer } from "@/components/RestTimer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronLeft, Trash2, CalendarDays, Copy, CheckCircle2, GripVertical } from "lucide-react";
+import { ChevronLeft, Trash2, Copy, CheckCircle2, GripVertical } from "lucide-react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
@@ -131,7 +131,7 @@ export default function WorkoutDetail() {
         strip.scrollLeft += tab.getBoundingClientRect().left - strip.getBoundingClientRect().left - 26;
       }
     }
-  }, [activeTab]);
+  }, [activeTab, orderedDays.length]);
 
   const handleDragEnd = (event: DragEndEvent, dayId: number) => {
     const { active, over } = event;
@@ -223,31 +223,17 @@ export default function WorkoutDetail() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto pb-10">
-        <div className="mb-3">
-          <Link href="/" className="inline-flex items-center text-sm font-bold text-orange-500 hover:opacity-80 mb-1 transition-all">
-            <ChevronLeft className="w-4 h-4 mr-1" />
-            WORKOUTS
+        <div className="flex items-center justify-between gap-x-2 flex-wrap mb-2">
+          <Link href="/" className="inline-flex items-center h-11 text-sm font-semibold text-zinc-300">
+            <ChevronLeft className="w-4 h-4 mr-1" /> Workouts
           </Link>
-          <div className="flex flex-col gap-2">
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight break-words">
-              {workout.name}
-            </h1>
-            {workout.description && (
-              <p className="text-sm text-zinc-400 break-words">
-                {workout.description}
-              </p>
-            )}
-          </div>
+          <AddDayForm key={workout.id} workoutId={workout.id} order={workout.days.length}
+            onCreated={dayId => setActiveTab(String(dayId))} />
         </div>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight break-words mb-2">{workout.name}</h1>
+        {workout.description && <p className="text-sm text-zinc-400 break-words mb-3">{workout.description}</p>}
 
-        {workout.days.length === 0 ? (
-          <div className="text-center py-6 bg-card/20 rounded-3xl border-2 border-dashed border-border/40">
-            <CalendarDays className="w-12 h-12 mx-auto mb-4 text-muted-foreground/40" />
-            <h3 className="text-xl font-bold mb-2">No workout days yet</h3>
-            <p className="text-muted-foreground mb-6">Start by adding your first training day.</p>
-            <AddDayDialog workoutId={workout.id} />
-          </div>
-        ) : (
+        {workout.days.length > 0 && (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-2">
             <div className="relative group">
               <DndContext 
@@ -268,9 +254,6 @@ export default function WorkoutDetail() {
                         onTabChange={setActiveTab}
                       />
                     ))}
-                    <div className="px-2 py-1">
-                      <AddDayDialog workoutId={workout.id} />
-                    </div>
                   </TabsList>
                 </SortableContext>
               </DndContext>

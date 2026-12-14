@@ -60,10 +60,13 @@ export function useCreateDay() {
       const url = buildUrl(api.days.create.path, { workoutId });
       return apiPost(url, data, api.days.create.responses[201]);
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: [api.workouts.get.path, variables.workoutId],
+    onSuccess: (day, variables) => {
+      const key = [api.workouts.get.path, variables.workoutId];
+      queryClient.setQueryData<import("@shared/schema").WorkoutWithDays>(key, workout => {
+        if (!workout || workout.days.some(d => d.id === day.id)) return workout;
+        return { ...workout, days: [...workout.days, { ...day, exercises: [] }] };
       });
+      queryClient.invalidateQueries({ queryKey: key });
       queryClient.invalidateQueries({ queryKey: [api.workouts.list.path] });
     },
   });
